@@ -1,0 +1,104 @@
+# =============================================================================
+# OpenClaw Sub-Node Docker Compose
+# 
+# Usage:
+#   docker compose -f docker-compose.subnode.yml up -d
+#   docker compose -f docker-compose.subnode.yml logs -f
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # OpenClaw Sub-Node
+  # ---------------------------------------------------------------------------
+  openclaw-subnode:
+    build:
+      context: .
+      dockerfile: Dockerfile.subnode
+    container_name: openclaw-subnode
+    hostname: ${DEVICE_NAME:-openclaw-subnode}
+    
+    # Ports
+    # - 18789: Local OpenClaw Gateway (Web UI)
+    ports:
+      - "0.0.0.0:${LOCAL_PORT:-18789}:18789"
+    
+    # Volumes
+    volumes:
+      # SSH Configurations
+      - ../openclaw/ssh/:/home/openclaw/.ssh
+
+      # OpenClaw Configuration ( 这里必须全部挂载，否则WSL+docker会遇到文件权限的问题)
+      - ../openclaw/:/home/openclaw/.openclaw/
+      
+      # Logs (optional)
+      - ../openclaw/logs:/tmp/openclaw
+    
+    # Environment Variables
+    environment:
+      # Parent Gateway Host (for SSH tunnel)
+      - PARENT_HOST=${PARENT_HOST:-106.14.245.237}
+      
+      # SSH Port (default: 22)
+      - SSH_PORT=${SSH_PORT:-22}
+      
+      # Redis Password (must match parent Redis)
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_secure_password}
+      - REDIS_REMOTE_PORT=${REDIS_REMOTE_PORT:6379}
+      - REDIS_LOCAL_PORT=${REDIS_LOCAL_PORT:16379}
+      
+      # Device Identity
+      - DEVICE_ID=${DEVICE_ID:-node-sub-1}
+      - DEVICE_NAME=${DEVICE_NAME:-Sub-Node 1}
+
+      # OpenClaw gateway.auth.token
+      - SUBNODE_AUTH_TOKEN=${SUBNODE_AUTH_TOKEN}
+
+      # Redis endpoint
+      - LOCAL_IP=${LOCAL_IP}
+
+      # Feishu Channel Config
+      - FEISHU_APP_ID=${FEISHU_APP_ID}
+      - FEISHU_APP_SECRET=${FEISHU_APP_SECRET}
+
+    
+    # Restart Policy
+    restart: unless-stopped
+    
+    # Health Check
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "18789"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    networks:
+      - openclaw-network
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  # Persistent OpenClaw workspace (skills, memory, configs)
+  openclaw:
+    driver: local
+  
+  # Logs
+  openclaw-logs:
+    driver: local
+
+# =============================================================================
+# Networks (optional - use default bridge)
+# =============================================================================
+networks:
+  openclaw-network:
+    driver: bridge

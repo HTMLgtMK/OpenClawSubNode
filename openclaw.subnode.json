@@ -1,0 +1,90 @@
+{
+  "_comment": "OpenClaw Sub-Node Configuration Template",
+  "_usage": "Copy this to openclaw.json and customize for your environment",
+  
+  "meta": {
+    "lastTouchedVersion": "2026.3.2",
+    "lastTouchedAt": "2026-03-03T09:00:00.000Z"
+  },
+  
+  "agents": {
+    "defaults": {
+      "workspace": "/home/openclaw/.openclaw/workspace",
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "1h"
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "model": {
+        "primary": "alibaba-cloud/qwen3.5-plus"
+      }
+    }
+  },
+  
+  "messages": {
+    "ackReaction": "👀"
+  },
+  
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true
+  },
+  
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "bind": "lan",
+    "controlUi": {
+      "basePath": "6f03e16f",
+      "allowInsecureAuth": true
+    },
+    "auth": {
+      "mode": "token",
+      "token": "${SUBNODE_AUTH_TOKEN}"
+    },
+    "tailscale": {
+      "mode": "off",
+      "resetOnExit": false
+    }
+  },
+  
+  "channels": {
+    "telegram": {
+      "enabled": false,
+      "dmPolicy": "pairing",
+      "groupPolicy": "allowlist",
+      "streaming": "off"
+    },
+    "discord": {
+      "enabled": false,
+      "groupPolicy": "allowlist",
+      "streaming": "off"
+    },
+    "feishu": {
+      "enabled": true,
+      "accounts": {
+        "feishubot": {
+          "appId": "${FEISHU_APP_ID}",
+          "appSecret": "${FEISHU_APP_SECRET}",
+          "domain": "feishu",
+          "enabled": true,
+          "mentionRequired": false
+        }
+      }
+    },
+    "redis-channel": {
+      "enabled": true,
+      "accounts": {
+        "default": {
+          "enabled": true,
+          "redisUrl": "redis://:${REDIS_PASSWORD}@127.0.0.1:${REDIS_LOCAL_PORT}",
+          "deviceId": "${DEVICE_ID}",
+          "deviceName": "${DEVICE_NAME}"
+        }
+      }
+    }
+  }
+}

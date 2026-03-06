@@ -1,0 +1,104 @@
+# =============================================================================
+# OpenClaw Sub-Node Dockerfile with Redis Service Discovery
+# 
+# Usage:
+#   docker build -f Dockerfile.subnode -t openclaw-subnode:latest .
+#   docker compose up -d
+# =============================================================================
+
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+# -----------------------------------------------------------------------------
+# Install System Dependencies
+# -----------------------------------------------------------------------------
+RUN apt-get update && apt-get install -y \
+    sudo \
+    openssh-client \
+    vim \
+    curl \
+    git \
+    procps \
+    netcat-openbsd \
+    net-tools \
+    autossh \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set root password (change in production!)
+RUN echo 'root:root' | chpasswd
+
+# -----------------------------------------------------------------------------
+# Install Node.js 22
+# -----------------------------------------------------------------------------
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# -----------------------------------------------------------------------------
+# Copy Entry Point Script
+# -----------------------------------------------------------------------------
+COPY docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+# -----------------------------------------------------------------------------
+# Create Non-Root User
+# -----------------------------------------------------------------------------
+RUN useradd -m -u 1001 openclaw \
+    && usermod -aG sudo openclaw
+
+# -----------------------------------------------------------------------------
+# Create Directories
+# -----------------------------------------------------------------------------
+RUN mkdir -p /home/openclaw/.openclaw/credentials \
+    /home/openclaw/.openclaw/workspace \
+    /home/openclaw/.openclaw/gateway \
+    /home/openclaw/.openclaw/workspace/skills \
+    /home/openclaw/.ssh \
+    /tmp/openclaw \
+    /tmp/openclaw-ssh \
+    && chown -R openclaw:openclaw /home/openclaw/.openclaw \
+    && chown -R openclaw:openclaw /home/openclaw/.ssh \
+    && chown -R openclaw:openclaw /tmp/openclaw \
+    && chown -R openclaw:openclaw /tmp/openclaw-ssh
+
+# -----------------------------------------------------------------------------
+# Install OpenClaw Globally
+# -----------------------------------------------------------------------------
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g openclaw --verbose
+
+
+# -----------------------------------------------------------------------------
+# Set Working Directory
+# -----------------------------------------------------------------------------
+WORKDIR /home/openclaw
+
+# -----------------------------------------------------------------------------
+# Switch to Non-Root User
+# -----------------------------------------------------------------------------
+USER openclaw
+
+# -----------------------------------------------------------------------------
+# Expose Ports
+# - 18789: OpenClaw Gateway (local Web UI)
+# -----------------------------------------------------------------------------
+EXPOSE 18789
+
+# -----------------------------------------------------------------------------
+# Entry Point and Default Command
+# -----------------------------------------------------------------------------
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["openclaw", "gateway"]
+
+# =============================================================================
+# Health Check
+# =============================================================================
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://127.0.0.1:18789/ || exit 1
+
+# =============================================================================
+# Labels
+# =============================================================================
+LABEL maintainer="GBoss"
+LABEL description="OpenClaw Sub-Node with Redis Service Discovery"
+LABEL version="1.0.0"
