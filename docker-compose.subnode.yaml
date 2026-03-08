@@ -45,8 +45,8 @@ services:
       
       # Redis Password (must match parent Redis)
       - REDIS_PASSWORD=${REDIS_PASSWORD:-your_secure_password}
-      - REDIS_REMOTE_PORT=${REDIS_REMOTE_PORT:6379}
-      - REDIS_LOCAL_PORT=${REDIS_LOCAL_PORT:16379}
+      - REDIS_REMOTE_PORT=${REDIS_REMOTE_PORT:-6379}
+      - REDIS_LOCAL_PORT=${REDIS_LOCAL_PORT:-16379}
       
       # Device Identity
       - DEVICE_ID=${DEVICE_ID:-node-sub-1}
